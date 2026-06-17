@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BigQuery Release Pulse - Track & Share GCP Release Notes</title>
+  <meta name="description" content="Stay updated with the latest Google Cloud BigQuery release notes. Filter features, announcements, and issues, and instantly share updates to X (Twitter).">
+  
+  <!-- Google Fonts: Inter for UI, Space Grotesk for Headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  
+  <!-- Backdrop Glows (Glassmorphism Decoration) -->
+  <div class="glow-orb orb-1" aria-hidden="true"></div>
+  <div class="glow-orb orb-2" aria-hidden="true"></div>
+  
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <i class="fa-solid fa-database logo-pulse"></i>
+        </div>
+        <div class="logo-text">
+          <h1>BigQuery Release Pulse</h1>
+          <p>Real-time updates & social sharing for GCP BigQuery</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <div class="status-indicator" id="status-container">
+          <span class="status-dot pulsing" id="status-dot"></span>
+          <span class="status-text" id="status-text">Checking feed...</span>
+        </div>
+        <button id="btn-refresh" class="btn btn-primary btn-refresh" aria-label="Refresh release notes">
+          <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Section -->
+    <main class="app-main">
+      
+      <!-- Controls & Stats Bar -->
+      <section class="controls-panel" aria-label="Filters and statistics">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, partition, table)..." aria-label="Search updates">
+          <button id="btn-clear-search" class="clear-search-btn" aria-label="Clear search" style="display: none;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        
+        <div class="filters-container">
+          <span class="filter-label">Filter by type:</span>
+          <div class="filter-tags" role="group" aria-label="Filter updates by category">
+            <button class="filter-tag active" data-type="all" id="filter-all">
+              All <span class="tag-count" id="count-all">0</span>
+            </button>
+            <button class="filter-tag feature" data-type="feature" id="filter-feature">
+              Features <span class="tag-count" id="count-feature">0</span>
+            </button>
+            <button class="filter-tag announcement" data-type="announcement" id="filter-announcement">
+              Announcements <span class="tag-count" id="count-announcement">0</span>
+            </button>
+            <button class="filter-tag issue" data-type="issue" id="filter-issue">
+              Issues <span class="tag-count" id="count-issue">0</span>
+            </button>
+            <button class="filter-tag deprecation" data-type="deprecation" id="filter-deprecation">
+              Deprecations <span class="tag-count" id="count-deprecation">0</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feed Container -->
+      <section class="feed-section" aria-live="polite">
+        <!-- Loading State -->
+        <div class="feed-loading" id="feed-loading">
+          <div class="spinner-container">
+            <div class="double-bounce1"></div>
+            <div class="double-bounce2"></div>
+          </div>
+          <p>Fetching BigQuery Release Notes...</p>
+        </div>
+
+        <!-- Error State -->
+        <div class="feed-error" id="feed-error" style="display: none;">
+          <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+          <h3>Failed to load release notes</h3>
+          <p id="error-message">The feed service is currently unavailable. Please try again later.</p>
+          <button id="btn-retry" class="btn btn-secondary">
+            <i class="fa-solid fa-arrows-rotate"></i> Retry Connection
+          </button>
+        </div>
+
+        <!-- Empty State -->
+        <div class="feed-empty" id="feed-empty" style="display: none;">
+          <i class="fa-solid fa-folder-open empty-icon"></i>
+          <h3>No updates found</h3>
+          <p>Try modifying your search query or filters to find what you are looking for.</p>
+          <button id="btn-reset-filters" class="btn btn-secondary">Reset Filters</button>
+        </div>
+
+        <!-- Actual Feed List -->
+        <div class="feed-list" id="feed-list" style="display: none;">
+          <!-- Dynamically populated dates and updates go here -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer-bar">
+      <p>© 2026 BigQuery Release Pulse • Data sourced from official Google Cloud feeds.</p>
+    </footer>
+  </div>
+
+  <!-- Tweet Drafting Modal Dialog -->
+  <!-- Using closedby="any" for declarative light-dismiss and appropriate ARIA controls -->
+  <dialog id="tweet-dialog" closedby="any" aria-labelledby="dialog-title" aria-describedby="dialog-desc">
+    <div class="dialog-content">
+      <header class="dialog-header">
+        <h2 id="dialog-title">Draft Tweet</h2>
+        <button class="btn-close-dialog" commandfor="tweet-dialog" command="close" aria-label="Close dialog" id="btn-dialog-close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <p id="dialog-desc" class="sr-only">Customize and share this BigQuery release update to your X (Twitter) feed.</p>
+        
+        <!-- Tab selector for styling patterns -->
+        <div class="draft-styles">
+          <span class="label">Draft Style:</span>
+          <div class="style-options" role="radiogroup" aria-label="Tweet templates">
+            <button class="style-btn active" data-style="short" role="radio" aria-checked="true" id="style-short">Short</button>
+            <button class="style-btn" data-style="detail" role="radio" aria-checked="false" id="style-detail">Informative</button>
+            <button class="style-btn" data-style="hype" role="radio" aria-checked="false" id="style-hype">Tech Hype</button>
+          </div>
+        </div>
+
+        <!-- Custom Tweet Editor -->
+        <div class="tweet-editor">
+          <label for="tweet-textarea" class="sr-only">Tweet content</label>
+          <textarea id="tweet-textarea" maxlength="280" placeholder="What's happening?" aria-label="Tweet content"></textarea>
+          
+          <!-- Limit & Counter Indicator -->
+          <div class="editor-footer">
+            <div class="character-progress-container">
+              <svg class="progress-ring" width="28" height="28">
+                <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="2.5" fill="transparent" r="11" cx="14" cy="14"/>
+                <circle class="progress-ring__circle" id="char-progress-ring" stroke="var(--primary)" stroke-width="2.5" fill="transparent" r="11" cx="14" cy="14"/>
+              </svg>
+              <span id="char-counter" class="char-counter">280</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Social Card Simulator (X/Twitter UI Preview) -->
+        <div class="tweet-preview-card">
+          <span class="preview-badge">Live Preview</span>
+          <div class="x-tweet-header">
+            <div class="x-avatar">
+              <i class="fa-solid fa-database"></i>
+            </div>
+            <div class="x-user-details">
+              <span class="x-name">BigQuery Releases</span>
+              <span class="x-handle">@BigQueryPulse</span>
+            </div>
+            <i class="fa-brands fa-x-twitter x-brand-icon"></i>
+          </div>
+          <div class="x-tweet-content" id="tweet-preview-text">
+            <!-- Simulated text with styling -->
+          </div>
+        </div>
+      </div>
+
+      <footer class="dialog-footer">
+        <button id="btn-copy-tweet" class="btn btn-secondary">
+          <i class="fa-regular fa-copy"></i> <span>Copy Draft</span>
+        </button>
+        <button id="btn-share-tweet" class="btn btn-primary">
+          <i class="fa-brands fa-x-twitter"></i> <span>Post to X</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Polyfills and manual JS loader for legacy support -->
+  <script type="module">
+    // Dynamically load invokers-polyfill if not supported natively
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      try {
+        await import('https://cdn.jsdelivr.net/npm/invokers-polyfill@latest/dist/index.min.js');
+        console.log('Invoker Commands polyfill loaded');
+      } catch (err) {
+        console.error('Error loading fallback:', err);
+      }
+    }
+  </script>
+  
+  <!-- Main Application Script -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
